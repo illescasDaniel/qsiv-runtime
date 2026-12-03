@@ -4,19 +4,23 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Final, Literal, TypedDict
+from typing import Final, Literal, TypeAlias, TypedDict
 
 from .errors import Cause, QSIVDiagnostic, QSIVError, QSIVUnavailable
 from .paths import Runtime
+from .questions import Answer, Choice, InvalidAnswer, Noul, Question, parse_answer
 
 PROTOCOL_VERSION: Final = 1
 
 # client -> service   {"protocol": 1, "config": [python, model_directory, runtime]}
 # service -> client   {"ready": true}  |  {"error": str, "diagnostic": {"cause": ..., ...}}
 # client -> service   {"request": {"state": str, "questions": [WireQuestion, ...]}}
-# service -> client   {"answers": [{"p_true": float}, ...]}  |  {"error": str, "diagnostic": {...}}
+# service -> client   {"answers": [answer, ...]}  |  {"error": str, "diagnostic": {...}}
+#   answer: qsiv's own dict, passed through by the service unchanged:
+#   {"type": "noul", "p_true": float, ...}  |  {"type": "choice", "probs": [float, ...], ...}
+#   |  {"type": "score", "probs": [float, ...], ...}
 
 
 @dataclass(frozen=True)
@@ -29,9 +33,32 @@ class ServiceConfig:
         return [self.python, self.model_directory, self.runtime]
 
 
-class WireQuestion(TypedDict):
+class WireNoul(TypedDict):
     type: Literal["noul"]
     text: str
+
+
+class WireChoice(TypedDict):
+    type: Literal["choice"]
+    text: str
+    options: list[str]
+
+
+class WireScore(TypedDict):
+    type: Literal["score"]
+    text: str
+    levels: list[str]
+
+
+WireQuestion: TypeAlias = WireNoul | WireChoice | WireScore
+
+
+def wire_question(question: Question) -> WireQuestion:
+    if isinstance(question, Noul):
+        return {"type": "noul", "text": question.text}
+    if isinstance(question, Choice):
+        return {"type": "choice", "text": question.text, "options": list(question.options)}
+    return {"type": "score", "text": question.text, "levels": list(question.levels)}
 
 
 class ProtocolError(QSIVError):
@@ -59,6 +86,13 @@ def invalid_answer(expected: int, got: str) -> QSIVUnavailable:
     )
 
 
+def invalid_typed_answer(got: str) -> QSIVUnavailable:
+    return QSIVUnavailable(
+        f"QSIV returned an invalid answer ({got})",
+        QSIVDiagnostic(Cause.INVALID_ANSWER, "Retry; `qsiv-runtime doctor` if it repeats"),
+    )
+
+
 def validate_probabilities(answers: object, expected: int) -> list[float]:
     """Whole-answer check: a list of the expected length; each p_true an int or float, not bool,
     finite, within [0, 1]. One bad value rejects everything (S12)."""
@@ -77,4 +111,20 @@ def validate_probabilities(answers: object, expected: int) -> list[float]:
         ):
             raise invalid_answer(expected, "an invalid value")
         result.append(float(value))
+    return result
+
+
+def validate_answers(answers: object, questions: Sequence[Question]) -> list[Answer]:
+    """Whole-answer check for typed questions: one answer per question, in order, each fitting
+    its question. One bad answer rejects everything (as S12 does for probabilities)."""
+    if not isinstance(answers, list):
+        raise invalid_typed_answer(f"expected {len(questions)} answers, got no list")
+    if len(answers) != len(questions):
+        raise invalid_typed_answer(f"expected {len(questions)} answers, got {len(answers)}")
+    result: list[Answer] = []
+    for number, (question, answer) in enumerate(zip(questions, answers, strict=True), start=1):
+        try:
+            result.append(parse_answer(question, answer))
+        except InvalidAnswer as exc:
+            raise invalid_typed_answer(f"question {number}: {exc}") from None
     return result

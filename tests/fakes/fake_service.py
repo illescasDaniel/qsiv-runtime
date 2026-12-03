@@ -220,3 +220,15 @@ class _ScriptedServer:
                 answers = {"answers": [{"p_true": p} for p in reply]}
                 stream.write((json.dumps(answers) + "\n").encode())
                 stream.flush()
+
+
+class TypedFakeEngine:
+    """Records requests; answers with the given typed answers (verbatim, even invalid)."""
+
+    def __init__(self, answers: Sequence[Mapping[str, object]]) -> None:
+        self.answers = [dict(answer) for answer in answers]
+        self.requests: list[Mapping[str, object]] = []
+
+    def decide(self, request: Mapping[str, object]) -> Sequence[Mapping[str, object]]:
+        self.requests.append(request)
+        return self.answers

@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 import socket
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Final
+from typing import Final, overload
 
 from . import _preflight
 from ._launch import build_service_env
@@ -28,10 +28,23 @@ from ._protocol import (
     decode,
     encode,
     invalid_answer,
+    invalid_typed_answer,
+    validate_answers,
     validate_probabilities,
+    wire_question,
 )
 from .errors import EXIT_MODEL_IN_USE, Cause, QSIVDiagnostic, QSIVUnavailable
 from .paths import ENV_RUNTIME, ResolvedPaths, Runtime, resolve_paths
+from .questions import (
+    Answer,
+    Choice,
+    ChoiceAnswer,
+    Noul,
+    NoulAnswer,
+    Question,
+    Score,
+    ScoreAnswer,
+)
 
 MAX_QUESTIONS: Final = 8  # one physical call; the engine is built for at most 8
 DEFAULT_STARTUP_TIMEOUT: Final = 120.0
@@ -108,13 +121,48 @@ class QSIVClient:
         request = {"request": {"state": state, "questions": wire}}
         with self._mutex:
             try:
-                reply = self._request(request, len(questions))
+                expected = len(questions)
+                reply = self._request(request, lambda got: invalid_answer(expected, got))
                 return self._answers(reply, len(questions))
             except QSIVUnavailable:
                 self._drop()  # never reuse a connection after a failure
                 raise
 
-    def _request(self, request: Mapping[str, object], expected: int) -> dict[str, object]:
+    @overload
+    def ask(self, state: str, questions: Sequence[Noul]) -> list[NoulAnswer]: ...
+    @overload
+    def ask(self, state: str, questions: Sequence[Choice]) -> list[ChoiceAnswer]: ...
+    @overload
+    def ask(self, state: str, questions: Sequence[Score]) -> list[ScoreAnswer]: ...
+    @overload
+    def ask(self, state: str, questions: Sequence[Question]) -> list[Answer]: ...
+    def ask(
+        self, state: str, questions: Sequence[Question]
+    ) -> list[NoulAnswer] | list[ChoiceAnswer] | list[ScoreAnswer] | list[Answer]:
+        """Typed questions (Noul, Choice, Score, mixed freely) answered in one model call, one
+        validated answer per question in the same order. Raises QSIVUnavailable like decide();
+        ValueError for more than MAX_QUESTIONS or none; TypeError for anything but a question."""
+        if not 1 <= len(questions) <= MAX_QUESTIONS:
+            raise ValueError(
+                f"QSIV takes 1 to {MAX_QUESTIONS} questions per call, got {len(questions)}"
+            )
+        if not all(isinstance(q, (Noul, Choice, Score)) for q in questions):
+            raise TypeError("questions must be Noul, Choice or Score")
+        wire = [wire_question(q) for q in questions]
+        request = {"request": {"state": state, "questions": wire}}
+        with self._mutex:
+            try:
+                reply = self._request(request, invalid_typed_answer)
+                if "error" in reply:
+                    raise self._service_error(reply)
+                return validate_answers(reply.get("answers"), questions)
+            except QSIVUnavailable:
+                self._drop()  # never reuse a connection after a failure
+                raise
+
+    def _request(
+        self, request: Mapping[str, object], malformed: Callable[[str], QSIVUnavailable]
+    ) -> dict[str, object]:
         for attempt in (0, 1):
             if self._connection is None:
                 try:
@@ -132,7 +180,7 @@ class QSIVClient:
                     QSIVDiagnostic(Cause.TIMEOUT, "Retry; read the log", self._log()),
                 ) from None
             except ProtocolError:
-                raise invalid_answer(expected, "a malformed reply") from None
+                raise malformed("a malformed reply") from None
             except (OSError, EOFError):  # the service closed the connection (idle exit): F4
                 self._drop()
                 if attempt == 1:

@@ -14,8 +14,8 @@ uv run pytest -q
 
 ## Rules
 
-- The client modules (`client`, `_protocol`, `_preflight`, `paths`, `errors`, `_ports`, `service`, `setup`,
-  `doctor`, `cli`) import only the standard library: the service is started through `PYTHONPATH` inside another
+- The client modules (`client`, `_protocol`, `questions`, `_preflight`, `paths`, `errors`, `_ports`, `service`,
+  `setup`, `doctor`, `cli`) import only the standard library: the service is started through `PYTHONPATH` inside another
   virtualenv. `torch` and `qsiv` are imported lazily inside `service.load_engine`.
 - Tests are named `test_given_..._when_..._then_...` with `# given / # when / # then`; scenario ids (S1..S31,
   from the aiscript SDD page `sdd/qsiv-provider.html`) are in the docstrings.
