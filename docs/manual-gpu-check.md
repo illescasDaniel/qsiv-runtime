@@ -94,12 +94,45 @@ found by its socket directory:
 | Short request | | 0.01 s |
 | Long request (31,500-token state) | 4,264 MiB | 1.90 s |
 | After 7 s without requests (trimmed) | 1,954 MiB | |
-| Short request (small plan kept) | 1,962 MiB | 0.07 s |
+| Short request (small plan rebuilt) | 1,962 MiB | 0.07 s |
 | Long request again (plan rebuilt) | 4,264 MiB | 1.96 s |
 | After 7 s without requests (trimmed again) | 1,954 MiB | |
 
 No traceback in `service.log`. The trim stops at about 1.9 GiB, not 1.7 GiB: qsiv keeps the reordered weight copies a
-large plan adds (about 240 MiB) for the life of the process.
+large plan adds (about 240 MiB) for the life of the process. Building any plan over qsiv's budget (1 GiB in our
+service) evicts every other cached plan, so small plans survive the trim only if no large plan was built since.
+
+A long request followed at once by a short one: qsiv evicts the large plan itself (our service sets its plan budget to
+1 GiB), but PyTorch keeps that memory reserved, 4,264 MiB after the short request. The first version of the trim only
+released the cache when it dropped a plan itself, so the service stayed at 4,264 MiB after the quiet period; the trim
+now always releases it, and the service went to 1,998 MiB.
+
+### Typed questions, 2026-12-03 (same GPU)
+
+Through `QSIVClient.ask`, one fresh service per case, the service PID found by its socket directory, memory sampled
+every 20 ms; 6.1 GiB free before the runs. Token counts are from qsiv's own `encode_request`. Short options are
+`option N` (about 7.6 tokens each with their label line); long ones add 22 words (about 30 tokens each). Times include
+building the plan for each request's shape, so the first request at a new shape is the slowest.
+
+| Case | State tokens | Longest question block | Request tokens | Peak | Time |
+|---|---:|---:|---:|---:|---:|
+| 4 yes/no | 1,008 | 21 | 1,092 | 2,112 MiB | 0.22 s |
+| 8 yes/no | 1,008 | 21 | 1,176 | 2,236 MiB | 0.54 s |
+| 8 `Score` of 26 levels | 1,008 | 192 | 2,544 | 2,484 MiB | 5.97 s |
+| 8 `Choice` of 10 short options | 1,008 | 77 | 1,624 | 2,274 MiB | 0.43 s |
+| 1 `Choice` of 255 short options | 1,008 | 1,947 | 2,955 | 2,484 MiB | 6.17 s |
+| 8 `Choice` of 255 short options | 1,008 | 1,947 | 16,584 | 4,002 MiB | 2.38 s |
+| 1 `Choice` of 255 long options | 1,008 | 7,557 | 8,565 | 3,120 MiB | 6.87 s |
+| 7 `Choice` of 255 long options | 1,008 | 7,557 | 53,907 | out of memory at 5,888 MiB | `startup_failed` |
+| 4 yes/no | 31,500 | 21 | 31,584 | 4,342 MiB | 1.89 s |
+| 8 `Choice` of 255 short options | 31,500 | 1,947 | 47,076 | out of memory at 6,194 MiB | `startup_failed` |
+| 3 `Choice` of 255 long options | 31,500 | 7,557 | 54,171 | out of memory at 5,882 MiB | `startup_failed` |
+
+The failures are `startup_failed` (CUDA out of memory in the service), and the service keeps running. A plan is sized by
+its rows: the state bucket plus the question count rounded up to 1, 2, 4 or 8, times the longest question's slot bucket
+(32 to 8,192). Seven 7,557-token questions therefore need 1,024 + 8 x 8,192 = 66,560 rows, more than a 65,536-token
+state. The memory per row was not broken down. qsiv's `plan_groups` may split question groups for speed; it does not
+split them to save memory.
 
 ## Steps
 

@@ -12,7 +12,8 @@ the machine, a stdlib-only client for your program, and `setup` / `doctor` comma
   8 GB RTX 4070 Laptop GPU): 1.7 GiB once loaded, then by state length 2.0 GiB (1K tokens), 2.2 GiB (4K), 2.5 GiB
   (8K), 3.1 GiB (16K), 4.2 GiB (32K) and 5.2 GiB (49K). After 30 s without requests the memory held for requests
   over about 4K tokens is given back: after a 32K-token request the service went from 4.2 GiB to 1.9 GiB (see
-  `QSIV_RUNTIME_TRIM_SECONDS`). A state of about 65K tokens ran out of memory with 6.0 GiB free. See
+  `QSIV_RUNTIME_TRIM_SECONDS`). A state of about 65K tokens ran out of memory with 6.0 GiB free. Long `Choice`
+  questions cost much more than yes/no ones (see "Typed questions" below). See
   [docs/manual-gpu-check.md](https://github.com/illescasDaniel/qsiv-runtime/blob/main/docs/manual-gpu-check.md)
 - [uv](https://docs.astral.sh/uv/) and Python 3.12 for the isolated GPU environment that `setup` creates
 - Several GB of disk and network access for `setup` only (never at inference)
@@ -92,6 +93,14 @@ Each answer is checked against its question (type, one probability per option or
 1), and option and level names are taken from your question, never from the reply. `decide()` stays as it is: plain
 yes/no questions in, probabilities out. A question block is limited to 8,192 tokens by the model; very long option
 lists can exceed it and then fail as `startup_failed`.
+
+GPU memory grows with the questions as well as the state: the model reserves room for every question at the size of
+the longest one, and for 1, 2, 4 or 8 questions (7 count as 8). Measured with a 1K-token state (same GPU as above):
+8 yes/no questions 2.2 GiB, 8 `Choice` questions of 10 options 2.2 GiB, one of 255 short options (about 1.9K tokens)
+2.4 GiB, 8 of 255 short options 3.9 GiB, one of 255 long options (about 7.6K tokens) 3.0 GiB. Seven 7.6K-token
+`Choice` questions ran out of memory with 6.1 GiB free, and so did a 32K-token state with 8 questions of 255 short
+options, although a 49K-token state with yes/no questions fits. On a small GPU, keep long option lists short or ask
+them in separate calls.
 
 Timeouts: service startup 120 s, idle exit 300 s, one request 60 s. A service that exits mid-request is restarted
 once; nothing else is retried. After 30 s without requests the service drops its cached plans for requests over about

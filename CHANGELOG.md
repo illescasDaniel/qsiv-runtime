@@ -8,7 +8,8 @@
 - The service gives back GPU memory held for long inputs: after 30 s without requests it drops its cached plans for
   requests over about 4K tokens (state plus questions) and releases the CUDA cache (`QSIV_RUNTIME_TRIM_SECONDS`).
   The model stays loaded until idle exit; the next long request rebuilds its plan.
-- README: GPU memory of the service process by state length, measured per process.
+- README: GPU memory of the service process by state length and for typed questions (long `Choice` option lists
+  need much more), measured per process.
 
 ## [0.1.0] - 2026-11-13
 
