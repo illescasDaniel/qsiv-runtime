@@ -8,6 +8,10 @@ the machine, a stdlib-only client for your program, and `setup` / `doctor` comma
 
 - Linux x86_64
 - An NVIDIA GPU with compute capability 8.9 or higher (FP8); the `reference` runtime needs 8.0 or higher
+- GPU memory (`fp8` runtime, measured on an 8 GB RTX 4070 Laptop GPU): about 1.7 GB for the resident service with
+  short inputs. Long inputs need more and the plan stays cached until idle exit: with a state of about 49K tokens the
+  whole GPU showed about 7.4 GB in use (about 0.8 GB of it the desktop). The full 65,536-token limit did not fit in
+  8 GB. See [docs/manual-gpu-check.md](https://github.com/illescasDaniel/qsiv-runtime/blob/main/docs/manual-gpu-check.md)
 - [uv](https://docs.astral.sh/uv/) and Python 3.12 for the isolated GPU environment that `setup` creates
 - Several GB of disk and network access for `setup` only (never at inference)
 - The client itself needs only Python 3.10 or newer and the standard library
