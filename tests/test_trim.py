@@ -71,7 +71,11 @@ def test_given_large_and_small_plans_when_trimming_then_only_large_ones_go_and_t
     assert release.calls == 1
 
 
-def test_given_only_small_plans_when_trimming_then_nothing_is_dropped_or_released() -> None:
+def test_given_only_small_plans_when_trimming_then_they_stay_and_the_cache_is_still_released() -> (
+    None
+):
+    """qsiv may already have evicted a large plan itself (over its memory budget); its memory is
+    only reserved by PyTorch, so the cache is released even when nothing is dropped here."""
     # given
     service = PlannedService([SMALL, AT_LIMIT])
     release = Counter()
@@ -81,7 +85,7 @@ def test_given_only_small_plans_when_trimming_then_nothing_is_dropped_or_release
     # then
     assert dropped is False
     assert list(service.plans) == [SMALL, AT_LIMIT]
-    assert release.calls == 0
+    assert release.calls == 1
 
 
 def test_given_a_service_without_a_plan_cache_when_trimming_then_it_is_left_alone() -> None:

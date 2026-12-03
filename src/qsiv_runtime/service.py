@@ -31,8 +31,9 @@ from .paths import (
 DEFAULT_IDLE_SECONDS: Final = 300.0
 DEFAULT_TRIM_SECONDS: Final = 30.0
 # Plans over this many rows (state plus question slots) hold about 0.4 GiB or more of GPU memory
-# each (about 71 KB per row, measured, docs/manual-gpu-check.md); smaller ones stay cached so short
-# requests stay fast.
+# each (about 71 KB per row, measured, docs/manual-gpu-check.md). Smaller ones are not dropped by
+# the trim, so short requests stay fast (qsiv itself evicts them when it builds a plan over its
+# 1 GiB budget).
 TRIM_MIN_ROWS: Final = 4096
 USAGE: Final = "usage: python -m qsiv_runtime.service <python> <model-directory> <fp8|reference>"
 
@@ -112,18 +113,19 @@ class _NativeEngine:
         """Drop the cached plans over TRIM_MIN_ROWS rows, then return the freed memory to the GPU.
         The FP8 service keys its plans by (state rows, question slots, slot rows) and sizes every
         buffer by state rows + question slots x slot rows; a plan dropped here is rebuilt on its
-        next use. A service without such plans (the reference runtime) is left alone. True when
-        anything was dropped."""
+        next use. The cache is released even when nothing is dropped here: qsiv evicts a large
+        plan itself when a smaller one is built over its memory budget, and that memory stays
+        reserved by PyTorch until released (measured: 4,264 MiB kept otherwise). A service without
+        such plans (the reference runtime) is left alone. True when anything was dropped."""
         plans = getattr(self._service, "plans", None)
         if not isinstance(plans, MutableMapping):
             return False
         large = [shape for shape in list(plans) if _plan_rows(shape) > TRIM_MIN_ROWS]
         for shape in large:
             del plans[shape]
-        if large:
-            gc.collect()  # plans can sit in reference cycles; free them before releasing the cache
-            if self._release_cache is not None:
-                self._release_cache()
+        gc.collect()  # plans can sit in reference cycles; free them before releasing the cache
+        if self._release_cache is not None:
+            self._release_cache()
         return bool(large)
 
 
