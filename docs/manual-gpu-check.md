@@ -83,6 +83,24 @@ one fresh service per size, other GPU programs only the desktop (about 1 GiB). "
 
 A state over 49,152 tokens uses qsiv's 65,536-row plan, which needs more than 6 GiB for the service on its own.
 
+### Idle trim, 2026-12-03 (same GPU)
+
+Through `QSIVClient`, `QSIV_RUNTIME_TRIM_SECONDS=5`, `QSIV_RUNTIME_IDLE_SECONDS=120`, four questions, the service PID
+found by its socket directory:
+
+| Step | Service memory | Time |
+|---|---:|---:|
+| Loaded (tiny request) | 1,698 MiB | |
+| Short request | | 0.01 s |
+| Long request (31,500-token state) | 4,264 MiB | 1.90 s |
+| After 7 s without requests (trimmed) | 1,954 MiB | |
+| Short request (small plan kept) | 1,962 MiB | 0.07 s |
+| Long request again (plan rebuilt) | 4,264 MiB | 1.96 s |
+| After 7 s without requests (trimmed again) | 1,954 MiB | |
+
+No traceback in `service.log`. The trim stops at about 1.9 GiB, not 1.7 GiB: qsiv keeps the reordered weight copies a
+large plan adds (about 240 MiB) for the life of the process.
+
 ## Steps
 
 1. `qsiv-runtime setup --dry-run`, read the plan, then `qsiv-runtime setup` (downloads several GB).

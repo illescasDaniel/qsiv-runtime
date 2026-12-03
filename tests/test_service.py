@@ -20,12 +20,18 @@ CONFIG = ServiceConfig("/venv/bin/python", "/model", "fp8")
 
 
 class RunningService:
-    def __init__(self, sock_dir: Path, engine: Engine, idle_seconds: float = 30.0) -> None:
+    def __init__(
+        self,
+        sock_dir: Path,
+        engine: Engine,
+        idle_seconds: float = 30.0,
+        trim_seconds: float | None = None,
+    ) -> None:
         self.sock_dir, self.stop = sock_dir, threading.Event()
         self.thread = threading.Thread(
             target=serve,
             args=(CONFIG, lambda: engine, idle_seconds),
-            kwargs={"socket_directory": sock_dir, "stop": self.stop},
+            kwargs={"socket_directory": sock_dir, "stop": self.stop, "trim_seconds": trim_seconds},
             daemon=True,
         )
         self.thread.start()

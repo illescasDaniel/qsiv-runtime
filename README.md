@@ -10,8 +10,9 @@ the machine, a stdlib-only client for your program, and `setup` / `doctor` comma
 - An NVIDIA GPU with compute capability 8.9 or higher (FP8); the `reference` runtime needs 8.0 or higher
 - GPU memory for the service process (`fp8` runtime, four questions, measured per process with `nvidia-smi` on an
   8 GB RTX 4070 Laptop GPU): 1.7 GiB once loaded, then by state length 2.0 GiB (1K tokens), 2.2 GiB (4K), 2.5 GiB
-  (8K), 3.1 GiB (16K), 4.2 GiB (32K) and 5.2 GiB (49K). The memory a request reaches stays reserved until idle exit.
-  A state of about 65K tokens ran out of memory with 6.0 GiB free. See
+  (8K), 3.1 GiB (16K), 4.2 GiB (32K) and 5.2 GiB (49K). After 30 s without requests the memory held for requests
+  over about 4K tokens is given back: after a 32K-token request the service went from 4.2 GiB to 1.9 GiB (see
+  `QSIV_RUNTIME_TRIM_SECONDS`). A state of about 65K tokens ran out of memory with 6.0 GiB free. See
   [docs/manual-gpu-check.md](https://github.com/illescasDaniel/qsiv-runtime/blob/main/docs/manual-gpu-check.md)
 - [uv](https://docs.astral.sh/uv/) and Python 3.12 for the isolated GPU environment that `setup` creates
 - Several GB of disk and network access for `setup` only (never at inference)
@@ -57,10 +58,13 @@ absent. Every failure is a `QSIVUnavailable` (never a traceback) with a `diagnos
 `bad_checksum`, `too_large`, `timeout`. Treat any of them as "not reviewed" (fail closed).
 
 Timeouts: service startup 120 s, idle exit 300 s, one request 60 s. A service that exits mid-request is restarted
-once; nothing else is retried.
+once; nothing else is retried. After 30 s without requests the service drops its cached plans for requests over about
+4K tokens (state plus questions) and gives that GPU memory back (the next long request rebuilds its plan, about 0.3
+to 3 s); the model stays loaded until idle exit.
 
 Environment overrides: `QSIV_RUNTIME_MODEL_DIRECTORY`, `QSIV_RUNTIME_PYTHON`, `QSIV_RUNTIME_RUNTIME` (`fp8` or
-`reference`), `QSIV_RUNTIME_SOCKET_DIRECTORY`, `QSIV_RUNTIME_IDLE_SECONDS`. Precedence: constructor arguments, then
+`reference`), `QSIV_RUNTIME_SOCKET_DIRECTORY`, `QSIV_RUNTIME_IDLE_SECONDS`, `QSIV_RUNTIME_TRIM_SECONDS` (set it at
+or above the idle time to keep every plan until exit). Precedence: constructor arguments, then
 environment, then the package defaults, then the legacy agemem location.
 
 ## Privacy and trust
