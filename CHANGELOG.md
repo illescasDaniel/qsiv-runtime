@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- `QSIVClient.ask(state, questions)`: typed `Noul` (yes/no), `Choice` (2 to 255 options) and `Score` (2 to 26
+  ordered levels) questions, mixed in one call, answered with `NoulAnswer`, `ChoiceAnswer` and `ScoreAnswer`. Each
+  answer is validated against its question; names come from the question. `decide()` is unchanged.
 - The service gives back GPU memory held for long inputs: after 30 s without requests it drops its cached plans for
   requests over about 4K tokens (state plus questions) and releases the CUDA cache (`QSIV_RUNTIME_TRIM_SECONDS`).
   The model stays loaded until idle exit; the next long request rebuilds its plan.

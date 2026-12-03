@@ -1,7 +1,7 @@
 # qsiv-runtime
 
-A small local decision model ([QSIV](https://huggingface.co/djinn-san/QSIV)) that answers yes/no questions about a
-piece of text with a probability each. This package runs it for you: one resident GPU service shared by every tool on
+A small local decision model ([QSIV](https://huggingface.co/djinn-san/QSIV)) that answers typed questions about a
+piece of text with probabilities: yes/no, pick one of several options, or grade on an ordered scale. This package runs it for you: one resident GPU service shared by every tool on
 the machine, a stdlib-only client for your program, and `setup` / `doctor` commands. No key, no network at inference.
 
 ## Requirements
@@ -57,6 +57,42 @@ absent. Every failure is a `QSIVUnavailable` (never a traceback) with a `diagnos
 `not_installed`, `startup_failed`, `service_exited`, `model_in_use`, `invalid_answer`, `unsafe_directory`,
 `bad_checksum`, `too_large`, `timeout`. Treat any of them as "not reviewed" (fail closed).
 
+### Typed questions: yes/no, choice and score
+
+`ask(state, questions)` takes up to 8 `Noul`, `Choice` and `Score` questions, mixed freely, and answers them in one
+model call, one typed answer per question in order:
+
+```python
+from qsiv_runtime import Choice, Noul, QSIVClient, Score
+
+with QSIVClient() as client:
+    failed, first, severity = client.ask(
+        open("deploy.log").read(),
+        [
+            Noul("Did the deploy at 14:02 fail?"),
+            Choice("Which service failed first?", ["api", "db", "cache"]),
+            Score("How severe is the incident?", ["none", "minor", "major", "critical"]),
+        ],
+    )
+# failed:   NoulAnswer(p_true, decision, confidence)
+# first:    ChoiceAnswer(index, option, probabilities, confidence)
+# severity: ScoreAnswer(level, label, expected, uncertainty, probabilities, confidence)
+```
+
+| Question | Takes | Answer |
+| --- | --- | --- |
+| `Noul(text)` | a yes/no question | `p_true` (probability of yes), `decision` (`p_true >= 0.5`), `confidence` |
+| `Choice(text, options)` | 2 to 255 options | `index` and `option` of the most probable one, `probabilities` per option, `confidence` |
+| `Score(text, levels)` | 2 to 26 levels, lowest first | most probable `level` and its `label`, `expected` (probability-weighted level), `uncertainty` (std), `probabilities`, `confidence` |
+
+With only one kind of question the result is typed precisely (`list[NoulAnswer]`, `list[ChoiceAnswer]` or
+`list[ScoreAnswer]`); mixed, it is `list[Answer]` (narrow with `isinstance`). Too few or too many options, levels or
+questions raise `ValueError` before anything starts; a single string where options are expected raises `TypeError`.
+Each answer is checked against its question (type, one probability per option or level, each in [0, 1], summing to
+1), and option and level names are taken from your question, never from the reply. `decide()` stays as it is: plain
+yes/no questions in, probabilities out. A question block is limited to 8,192 tokens by the model; very long option
+lists can exceed it and then fail as `startup_failed`.
+
 Timeouts: service startup 120 s, idle exit 300 s, one request 60 s. A service that exits mid-request is restarted
 once; nothing else is retried. After 30 s without requests the service drops its cached plans for requests over about
 4K tokens (state plus questions) and gives that GPU memory back (the next long request rebuilds its plan, about 0.3
@@ -85,7 +121,7 @@ environment, then the package defaults, then the legacy agemem location.
 - `runtime: reference` (`QSIV_RUNTIME_RUNTIME=reference`) relies on a model directory you place manually; `setup`
   does not install it and its weights are not pinned or checksummed.
 - The client validates every answer as a whole (a list of the right length of real numbers in [0, 1]; booleans,
-  strings and NaN are rejected). Callers should still treat the result as untrusted data.
+  strings and NaN are rejected; for `ask()`, also the answer type and one probability per option or level). Callers should still treat the result as untrusted data.
 
 ## Relation to agemem and aiscript
 
