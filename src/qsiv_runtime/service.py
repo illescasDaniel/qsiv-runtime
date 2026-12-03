@@ -201,6 +201,9 @@ def load_engine(config: ServiceConfig) -> Engine:
                 tokenizer_dir=str(root / "tokenizer"),
             )
         else:
+            from ._fp8_engine import load_optimized_fp8
+
+            load_optimized_fp8()
             from qsiv.runtime.service import QSIVService
 
             service = QSIVService(
@@ -385,6 +388,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
     config = ServiceConfig(args[0], args[1], parse_runtime(args[2]))
     try:
+        if config.runtime == "fp8":
+            from ._fp8_engine import configure_allocator
+
+            configure_allocator()
         serve(config)
     except QSIVUnavailable as exc:
         print(f"qsiv_runtime.service: {exc.diagnostic.cause.value}: {exc.message}", file=sys.stderr)

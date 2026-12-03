@@ -1,0 +1,143 @@
+{
+  "experiment": "share-gdn-attention-projection",
+  "mode": "allocations",
+  "engine_sha256": "77b6e791d6faafef9ca4bb20d3b135a1dfeee3a4ee5db1d50425d0e6a34bc638",
+  "production_enabled": false,
+  "measurement": "meta tensor storage only",
+  "baseline": {
+    "status": "ok",
+    "torch_version": "2.11.0+cu130",
+    "cases": [
+      {
+        "shape": [
+          64,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 16615684,
+        "projection_storage_shared": false,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 1966080
+      },
+      {
+        "shape": [
+          32768,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 2387646084,
+        "projection_storage_shared": false,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 336855040
+      },
+      {
+        "shape": [
+          49152,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 3550615172,
+        "projection_storage_shared": false,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 504627200
+      },
+      {
+        "shape": [
+          65536,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 4730492548,
+        "projection_storage_shared": false,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 672399360
+      },
+      {
+        "shape": [
+          32768,
+          8,
+          2048
+        ],
+        "plan_storage_bytes": 5777645940,
+        "projection_storage_shared": false,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 503316480
+      }
+    ]
+  },
+  "candidate": {
+    "status": "ok",
+    "torch_version": "2.11.0+cu130",
+    "cases": [
+      {
+        "shape": [
+          64,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 14649604,
+        "projection_storage_shared": true,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 1966080
+      },
+      {
+        "shape": [
+          32768,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 2050791044,
+        "projection_storage_shared": true,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 336855040
+      },
+      {
+        "shape": [
+          49152,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 3045987972,
+        "projection_storage_shared": true,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 504627200
+      },
+      {
+        "shape": [
+          65536,
+          4,
+          32
+        ],
+        "plan_storage_bytes": 4058093188,
+        "projection_storage_shared": true,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 672399360
+      },
+      {
+        "shape": [
+          32768,
+          8,
+          2048
+        ],
+        "plan_storage_bytes": 5274329460,
+        "projection_storage_shared": true,
+        "projection_contiguous": true,
+        "expected_saved_bytes": 503316480
+      }
+    ]
+  },
+  "allocation_comparison": {
+    "storage_check_passed": true,
+    "saved_bytes_by_shape": [
+      1966080,
+      336855040,
+      504627200,
+      672399360,
+      503316480
+    ]
+  },
+  "gate": {
+    "eligible": false,
+    "reason": "allocation-only runs cannot validate GPU behavior"
+  }
+}

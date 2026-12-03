@@ -1,0 +1,16 @@
+{
+  "experiment": "share-gdn-attention-projection",
+  "mode": "gpu",
+  "engine_sha256": "77b6e791d6faafef9ca4bb20d3b135a1dfeee3a4ee5db1d50425d0e6a34bc638",
+  "production_enabled": false,
+  "measurement": "CUDA",
+  "baseline": {
+    "status": "blocked",
+    "reason": "PyTorch reports no available CUDA device",
+    "torch_version": "2.11.0+cu130"
+  },
+  "gate": {
+    "eligible": false,
+    "reason": "both complete GPU runs must succeed"
+  }
+}
