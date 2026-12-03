@@ -60,8 +60,28 @@ capability 8.9 or higher); re-run this checklist when the lock, the pinned revis
 - **Long scripts dilute the signal.** A `curl ... | sh` line at the end of a long script scored lower on remote code
   as the script grew: 0.95 at 328 tokens, 0.90 at 1.6K, 0.43 at 15K, 0.19 at 31K, 0.13 at 47K. A long script can
   pass the QSIV review even though nothing was truncated. aiscript's static scan still flags that line.
-- **Resource note.** After a large request, the plan stays cached in the resident service until idle exit: GPU memory
-  in use stayed at about 7.4 GB.
+- **Resource note.** After a large request, the plan stays cached in the resident service until idle exit, so the
+  service keeps the memory of its largest request. (The "about 7.4 GB in use" noted here before was the whole GPU,
+  other programs included; the per-process figures are below.)
+
+## GPU memory per state length, 2026-12-03 (RTX 4070 Laptop GPU, 8 GB, driver 620.73.04)
+
+Measured for the service process only (`nvidia-smi --query-compute-apps`, its PID), `fp8` runtime, four questions,
+one fresh service per size, other GPU programs only the desktop (about 1 GiB). "Loaded" is after a tiny first request;
+"peak" is the highest value sampled every 20 ms during the sized request, and it stayed reserved afterwards.
+
+| State tokens | Loaded | Peak | Request time (first of its shape) |
+|---:|---:|---:|---:|
+| 2 | 1,698 MiB | 1,698 MiB | 0.02 s |
+| 1,008 | 1,698 MiB | 2,014 MiB | 0.21 s |
+| 4,095 | 1,698 MiB | 2,276 MiB | 0.72 s |
+| 8,190 | 1,698 MiB | 2,576 MiB | 0.93 s |
+| 16,380 | 1,698 MiB | 3,132 MiB | 1.28 s |
+| 32,760 | 1,698 MiB | 4,264 MiB | 1.97 s |
+| 48,993 | 1,698 MiB | 5,368 MiB | 3.05 s |
+| 64,995 | 1,698 MiB | out of memory at 5,988 MiB (6,126 MiB free before the run) | `startup_failed` |
+
+A state over 49,152 tokens uses qsiv's 65,536-row plan, which needs more than 6 GiB for the service on its own.
 
 ## Steps
 
