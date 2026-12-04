@@ -35,12 +35,38 @@ socket. `setup` is the only step that downloads anything.
 
 ## Install
 
+Install with [uv](https://docs.astral.sh/uv/). Pick one of the two options:
+
+**Per project** (the package goes into the repository's own environment; run commands with `uv run`; run `uv init`
+first if the repository has no `pyproject.toml`):
+
 ```bash
-uv tool install qsiv-runtime        # or: pip install qsiv-runtime
-qsiv-runtime setup --dry-run        # print what would be created and downloaded
-qsiv-runtime setup                  # create the GPU environment, download the pinned weights, verify the checksum
-qsiv-runtime doctor                 # one line per check; exit code 0 only when everything is ready
+uv add qsiv-runtime
+uv run qsiv-runtime setup --dry-run   # print what would be created and downloaded
+uv run qsiv-runtime setup             # create the GPU environment, download the pinned weights, verify the checksum
+uv run qsiv-runtime doctor            # one line per check; exit code 0 only when everything is ready
 ```
+
+**Global** (the `qsiv-runtime` command is available in every directory):
+
+```bash
+uv tool install qsiv-runtime
+qsiv-runtime setup --dry-run
+qsiv-runtime setup
+qsiv-runtime doctor
+```
+
+Setup options (all optional):
+
+- `setup --model-directory DIR`: where the weights go (default `~/.local/share/qsiv-runtime/model`).
+- `setup --venv-directory DIR`: where the GPU virtualenv goes (default `~/.local/share/qsiv-runtime/venv`).
+- `setup --dry-run`: print the plan and change nothing.
+- `doctor --model-directory DIR`, `doctor --python PATH` (interpreter of the GPU virtualenv; needed after a custom
+  `--venv-directory`, or set `QSIV_RUNTIME_PYTHON`), `doctor --runtime {fp8,reference}`, `doctor --verify` (also hashes
+  the weights; slow).
+
+Environment overrides (`QSIV_RUNTIME_MODEL_DIRECTORY`, `QSIV_RUNTIME_PYTHON`, `QSIV_RUNTIME_RUNTIME`, and others) are
+listed in [docs/python-api.md](https://github.com/illescasDaniel/qsiv-runtime/blob/main/docs/python-api.md).
 
 `setup` is the only code that downloads anything. It refuses before any download on an unsupported machine, verifies
 the pinned SHA-256 of the weights, and writes an install marker only when everything succeeded. Default locations are
