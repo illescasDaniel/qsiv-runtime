@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 - `QSIVClient.ask(state, questions)`: typed `Noul` (yes/no), `Choice` (2 to 255 options) and `Score` (2 to 26
   ordered levels) questions, mixed in one call, answered with `NoulAnswer`, `ChoiceAnswer` and `ScoreAnswer`. Each
   answer is validated against its question; names come from the question. `decide()` is unchanged.

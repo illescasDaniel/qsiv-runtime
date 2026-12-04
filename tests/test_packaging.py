@@ -19,7 +19,7 @@ def test_given_the_project_then_the_version_matches_the_package() -> None:
     match = re.search(r'^version = "([^"]+)"', PYPROJECT, re.MULTILINE)
     # then
     assert match is not None
-    assert match.group(1) == qsiv_runtime.__version__ == "0.1.0"
+    assert match.group(1) == qsiv_runtime.__version__ == "0.2.0"
 
 
 def test_given_the_project_then_it_declares_the_cli_and_python_floor() -> None:

@@ -1,6 +1,6 @@
 [project]
 name = "qsiv-runtime"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local QSIV decision model for your tools: one shared GPU service, a stdlib-only client, setup and doctor."
 readme = "README.md"
 license = "MIT"
