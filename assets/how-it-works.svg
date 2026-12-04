@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" width="800" height="200" role="img" aria-labelledby="t d">
+  <title id="t">How qsiv-runtime answers a question</title>
+  <desc id="d">Your program sends text and typed questions through the stdlib client over a private Unix socket to one shared GPU service running the QSIV model, which returns one probability per question. setup downloads the pinned weights once, before any inference.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#1f3a5f"/>
+    </marker>
+  </defs>
+  <g>
+    <rect x="0" y="40" width="170" height="120" rx="12" fill="#eef3f9" stroke="#1f3a5f" stroke-width="2"/>
+    <text x="85" y="74" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#1f3a5f">Your program</text>
+    <text x="85" y="100" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">passes state and</text>
+    <text x="85" y="118" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">questions as text</text>
+  </g>
+  <g>
+    <rect x="210" y="40" width="170" height="120" rx="12" fill="#eef3f9" stroke="#1f3a5f" stroke-width="2"/>
+    <text x="295" y="74" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#1f3a5f">QSIVClient</text>
+    <text x="295" y="100" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">stdlib only, lazy:</text>
+    <text x="295" y="118" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">starts the service if absent</text>
+  </g>
+  <g>
+    <rect x="420" y="40" width="170" height="120" rx="12" fill="#eef3f9" stroke="#1f3a5f" stroke-width="2"/>
+    <text x="505" y="74" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#1f3a5f">Shared GPU service</text>
+    <text x="505" y="100" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">one process per machine,</text>
+    <text x="505" y="118" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">QSIV model resident</text>
+  </g>
+  <g>
+    <rect x="630" y="40" width="170" height="120" rx="12" fill="#eef3f9" stroke="#1f3a5f" stroke-width="2"/>
+    <text x="715" y="74" text-anchor="middle" font-family="sans-serif" font-size="17" font-weight="bold" fill="#1f3a5f">Probabilities</text>
+    <text x="715" y="100" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">one value in [0, 1]</text>
+    <text x="715" y="118" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#333333">per question, in order</text>
+  </g>
+  <path d="M176 100 H204" stroke="#1f3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M386 100 H414" stroke="#1f3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M596 100 H624" stroke="#1f3a5f" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="400" y="20" text-anchor="middle" font-family="sans-serif" font-size="13" fill="#555555">Private Unix socket. No network at inference. setup is the only download step.</text>
+  <text x="400" y="190" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#555555">Typed questions (yes/no, choice, score) work the same way through ask().</text>
+</svg>

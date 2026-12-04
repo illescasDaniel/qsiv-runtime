@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="t d">
+  <title id="t">qsiv-runtime icon</title>
+  <desc id="d">A dark rounded square with a white question-mark ring and three bars showing probabilities.</desc>
+  <rect width="128" height="128" rx="24" fill="#1f3a5f"/>
+  <circle cx="60" cy="56" r="28" fill="none" stroke="#ffffff" stroke-width="10"/>
+  <path d="M84 74 L96 90" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  <rect x="24" y="100" width="14" height="10" rx="2" fill="#7fd1b9"/>
+  <rect x="44" y="96" width="14" height="14" rx="2" fill="#7fd1b9"/>
+  <rect x="64" y="92" width="14" height="18" rx="2" fill="#7fd1b9"/>
+</svg>
